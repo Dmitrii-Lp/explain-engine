@@ -9,6 +9,9 @@
   <body>
     <main id="app"></main>
     <script src="vendor/mermaid.min.js"></script>
-    <script type="module" src="js/render.js"></script>
+    <script type="module">
+      import { mount } from './js/render.js';
+      mount(document.getElementById('app'));
+    </script>
   </body>
 </html>
