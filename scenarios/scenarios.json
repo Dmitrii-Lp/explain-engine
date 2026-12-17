@@ -1,0 +1,11 @@
+[
+  {
+    "id": "mart-universal",
+    "title": {
+      "en": "Universal analytical data mart: from business event to dashboard",
+      "ru": "Универсальная аналитическая витрина: от бизнес-события к дашборду"
+    },
+    "file": "scenarios/mart-universal.json",
+    "order": 1
+  }
+]

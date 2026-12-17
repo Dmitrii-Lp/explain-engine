@@ -1,0 +1,352 @@
+{
+  "id": "mart-universal",
+  "title": {
+    "en": "Universal analytical data mart: from business event to dashboard",
+    "ru": "Универсальная аналитическая витрина: от бизнес-события к дашборду"
+  },
+  "intro": {
+    "en": "A retail chain turns scanner events into a star-schema mart (fact_sales with dim_product, dim_customer, dim_time, dim_store) that powers a BI dashboard. Work through the pipeline, the three modeling levels, grain, surrogate keys, SCD strategy and change management — and assemble the flow and star-schema diagrams as you go.",
+    "ru": "Розничная сеть превращает события кассового сканера в витрину по схеме «звезда» (fact_sales с dim_product, dim_customer, dim_time, dim_store), которая питает BI-дашборд. Пройдите сквозной поток, три уровня моделирования, зерно, суррогатные ключи, стратегию SCD и управление изменениями — и соберите диаграммы потока и «звезды» по ходу работы."
+  },
+  "diagrams": {
+    "flow": { "header": "flowchart LR" },
+    "schema": { "header": "erDiagram" }
+  },
+  "steps": [
+    {
+      "id": "flow-overview",
+      "type": "concept",
+      "title": {
+        "en": "The end-to-end analytical pipeline",
+        "ru": "Сквозной аналитический поток"
+      },
+      "body": {
+        "en": "A retail chain captures every sale in its operational system (OLTP), but that system is built for fast single-row writes, not for analysis across history and processes. The answer is a pipeline: OLTP source \u2192 staging \u2192 dimensional data warehouse \u2192 star-schema data mart \u2192 BI dashboard. The model, not the tool, is the durable asset \u2014 the BI layer stays interchangeable.",
+        "ru": "Розничная сеть фиксирует каждую продажу в операционной системе (OLTP), но она построена под быстрые построчные записи, а не под анализ по истории и процессам. Ответ \u2014 конвейер: OLTP-источник \u2192 область подготовки \u2192 многомерное хранилище данных \u2192 витрина по схеме «звезда» \u2192 BI-дашборд. Долговечный актив \u2014 это модель, а не инструмент: слой BI остаётся взаимозаменяемым."
+      },
+      "reveal": { "diagram": "flow", "fragment": "A[OLTP source] --> B[Staging area]" }
+    },
+    {
+      "id": "staging-role",
+      "type": "choice",
+      "question": {
+        "en": "What is the staging area for?",
+        "ru": "Для чего нужна область подготовки (стейджинг)?"
+      },
+      "options": [
+        {
+          "id": "staging-raw",
+          "label": {
+            "en": "A raw, one-to-one copy of source data with no business transformation",
+            "ru": "Сырая копия данных источника «один-в-один», без бизнес-преобразований"
+          }
+        },
+        {
+          "id": "staging-decouple",
+          "label": {
+            "en": "Decouple the warehouse from source availability and preserve an exact, re-runnable snapshot",
+            "ru": "Отвязать хранилище от доступности источника и сохранить точный, воспроизводимый снимок"
+          }
+        },
+        {
+          "id": "staging-transform",
+          "label": {
+            "en": "Apply business rules and build dimensions here",
+            "ru": "Применять бизнес-правила и строить измерения здесь"
+          }
+        },
+        {
+          "id": "staging-serve",
+          "label": {
+            "en": "Serve dashboards directly, bypassing the warehouse",
+            "ru": "Напрямую питать дашборды, минуя хранилище"
+          }
+        }
+      ],
+      "expected": ["staging-raw", "staging-decouple"],
+      "hint": {
+        "en": "Staging is a landing area: it must be faithful to the source, not smarter than it.",
+        "ru": "Стейджинг \u2014 зона посадки: он должен быть верен источнику, а не умнее его."
+      },
+      "model_answer": {
+        "en": "Staging is a raw, one-to-one copy that decouples the warehouse from source availability and preserves the exact snapshot for audit and re-runs. Business transformation happens later, in the warehouse layer \u2014 not in staging.",
+        "ru": "Стейджинг \u2014 это сырая копия «один-в-один», которая отвязывает хранилище от доступности источника и сохраняет точный снимок для аудита и повторных запусков. Бизнес-преобразования происходят позже, в слое хранилища, \u2014 а не в стейджинге."
+      }
+    },
+    {
+      "id": "bus-architecture",
+      "type": "concept",
+      "title": {
+        "en": "The warehouse as a bus of conformed dimensions",
+        "ru": "Хранилище как шина согласованных измерений"
+      },
+      "body": {
+        "en": "In the Kimball approach the dimensional warehouse is the union of conformed dimensional models built process by process \u2014 the \u201cbus\u201d. A conformed dimension is reused with identical names, definitions and domain values across fact tables, which is what lets separate facts be drilled across in one report. Integration comes from shared dimensions, not from a separate normalized store.",
+        "ru": "В подходе Кимбалла многомерное хранилище \u2014 это объединение согласованных многомерных моделей, строящихся процесс за процессом, \u2014 «шина». Согласованное измерение переиспользуется с одинаковыми именами, определениями и доменными значениями в разных таблицах фактов; именно это позволяет «сквозить» (drill-across) между отдельными фактами в одном отчёте. Интеграция достигается общими измерениями, а не отдельным нормализованным слоем."
+      },
+      "reveal": { "diagram": "flow", "fragment": "B[Staging area] --> C[Dimensional data warehouse]" }
+    },
+    {
+      "id": "three-levels",
+      "type": "text",
+      "question": {
+        "en": "In your own words, name the three levels of data modeling and the question each one answers.",
+        "ru": "Сформулируйте своими словами три уровня моделирования данных и вопрос, на который отвечает каждый из них."
+      },
+      "concepts": [
+        {
+          "id": "conceptual",
+          "terms": {
+            "en": ["conceptual", "business view", "entities and relationships", "erd", "glossary"],
+            "ru": ["концептуальная", "концептуальный", "бизнес-представление", "сущности и связи", "глоссарий"]
+          }
+        },
+        {
+          "id": "logical",
+          "terms": {
+            "en": ["logical", "attributes", "keys", "data types", "grain", "scd", "star"],
+            "ru": ["логическая", "логический", "атрибуты", "ключи", "типы данных", "зерно", "scd", "звезда"]
+          }
+        },
+        {
+          "id": "physical",
+          "terms": {
+            "en": ["physical", "tables", "columns", "indexes", "ddl", "partitioning"],
+            "ru": ["физическая", "физический", "таблицы", "колонки", "индексы", "ddl", "партиционирование"]
+          }
+        }
+      ],
+      "hint": {
+        "en": "What business things exist (conceptual) \u2192 what exactly we store and how it is structured (logical) \u2192 how it is realized in a specific database (physical). Whatever you leave out, we will highlight it in the result.",
+        "ru": "Какие бизнес-сущности существуют (концептуальный) \u2192 что именно мы храним и как структурируем (логический) \u2192 как это реализовано в конкретной СУБД (физический). Что не названо \u2014 подсветим в итоге."
+      },
+      "model_answer": {
+        "en": "Conceptual: what business entities exist and how they relate (no keys, no types). Logical: entities with attributes, keys, data types, grain and SCD strategy \u2014 still platform-independent. Physical: tables, columns, indexes and partitioning in a specific database. The grain declaration anchors the logical level; indexing belongs only to the physical level.",
+        "ru": "Концептуальный: какие бизнес-сущности существуют и как они связаны (без ключей и типов). Логический: сущности с атрибутами, ключами, типами данных, зерном и стратегией SCD \u2014 всё ещё независимо от платформы. Физический: таблицы, колонки, индексы и партиционирование в конкретной СУБД. Объявление зерна закрепляется на логическом уровне; индексация относится только к физическому."
+      }
+    },
+    {
+      "id": "fact-grain",
+      "type": "concept",
+      "title": {
+        "en": "Facts, dimensions, and the grain decision",
+        "ru": "Факты, измерения и решение о зерне"
+      },
+      "body": {
+        "en": "A fact table stores the numeric measurements of a business event \u2014 one row per event at the declared grain. Dimension tables carry the descriptive context: who, what, where, when, why. The grain is the business definition of one fact row; every dimension and measure must stay consistent with it. Here the grain is: one row = one scanned line item on a customer's receipt.",
+        "ru": "Таблица фактов хранит числовые показатели бизнес-события \u2014 одна строка на событие при заявленном зерне. Таблицы измерений несут описательный контекст: кто, что, где, когда, почему. Зерно \u2014 это бизнес-определение одной строки факта; каждое измерение и показатель должны быть согласованы с ним. Здесь зерно: одна строка = одна отсканированная позиция в чеке покупателя."
+      },
+      "reveal": { "diagram": "flow", "fragment": "C[Dimensional data warehouse] --> D[Star-schema data mart]" }
+    },
+    {
+      "id": "grain-of-sales",
+      "type": "choice",
+      "question": {
+        "en": "Which statement defines the correct grain for fact_sales?",
+        "ru": "Какая формулировка задаёт верное зерно для fact_sales?"
+      },
+      "options": [
+        {
+          "id": "grain-per-scan",
+          "label": {
+            "en": "One row = one scanned line item on a customer's retail receipt",
+            "ru": "Одна строка = одна отсканированная позиция в розничном чеке покупателя"
+          }
+        },
+        {
+          "id": "grain-per-ticket",
+          "label": {
+            "en": "One row = one complete retail ticket",
+            "ru": "Одна строка = один полный розничный чек"
+          }
+        },
+        {
+          "id": "grain-per-day",
+          "label": {
+            "en": "One row = one store-day total",
+            "ru": "Одна строка = итог по магазину за день"
+          }
+        },
+        {
+          "id": "grain-per-customer",
+          "label": {
+            "en": "One row = one customer",
+            "ru": "Одна строка = один покупатель"
+          }
+        }
+      ],
+      "expected": ["grain-per-scan"],
+      "hint": {
+        "en": "The grain is the atomic business event the scanner produces \u2014 not an aggregate of it.",
+        "ru": "Зерно \u2014 это атомарное бизнес-событие, которое порождает сканер, а не агрегат по нему."
+      },
+      "model_answer": {
+        "en": "Fix the requirement: one row = one scanned line item. A ticket holds many line items, so \u201cone ticket\u201d would mix grains; \u201cone store-day\u201d and \u201cone customer\u201d are aggregates, not the event itself. Every dimension (product, customer, time, store) and every measure must be consistent with this single-line-item grain.",
+        "ru": "Зафиксируйте требование к зерну: одна строка = одна отсканированная позиция. Чек содержит много позиций, поэтому «один чек» смешивал бы зерно; «магазин-день» и «покупатель» \u2014 это агрегаты, а не само событие. Каждое измерение (товар, покупатель, время, магазин) и каждый показатель должны быть согласованы с этим зерном на уровне одной позиции."
+      }
+    },
+    {
+      "id": "star-schema",
+      "type": "concept",
+      "title": {
+        "en": "The star schema: the shape users query",
+        "ru": "Схема «звезда»: форма, с которой работают пользователи"
+      },
+      "body": {
+        "en": "The mart is a star: a central fact_sales surrounded by flat dimension tables, one join each. Fact rows hold foreign keys plus additive measures \u2014 quantity_sold, extended_sales_amount, cost_amount, gross_profit_amount \u2014 and a transaction_number that identifies the ticket without needing its own table (a degenerate dimension). Store additive measures; compute ratios at query time from their components.",
+        "ru": "Витрина \u2014 это звезда: центральная fact_sales, окружённая плоскими таблицами измерений, по одному соединению на каждую. Строки факта содержат внешние ключи и аддитивные показатели \u2014 quantity_sold, extended_sales_amount, cost_amount, gross_profit_amount \u2014 и transaction_number, который идентифицирует чек без собственной таблицы (вырожденное измерение). Храните аддитивные показатели; отношения вычисляйте в момент запроса из их компонентов."
+      },
+      "reveal": {
+        "diagram": "schema",
+        "fragment": "    FACT_SALES {\n        int product_key FK\n        int customer_key FK\n        int date_key FK\n        int store_key FK\n        string transaction_number\n        int quantity_sold\n        decimal extended_sales_amount\n        decimal cost_amount\n        decimal gross_profit_amount\n    }"
+      }
+    },
+    {
+      "id": "star-vs-snowflake",
+      "type": "choice",
+      "question": {
+        "en": "Kimball recommends the star over the snowflake. Why?",
+        "ru": "Кимбалл рекомендует «звезду», а не «снежинку». Почему?"
+      },
+      "options": [
+        {
+          "id": "star-flat",
+          "label": {
+            "en": "Flat dimensions are easier for business users to navigate and avoid extra joins, with no information advantage to normalizing",
+            "ru": "Плоские измерения проще для бизнес-пользователей и не требуют лишних соединений, а нормализация не даёт информационного преимущества"
+          }
+        },
+        {
+          "id": "star-normalize",
+          "label": {
+            "en": "Normalizing hierarchies into sub-tables always yields faster queries",
+            "ru": "Нормализация иерархий в под-таблицы всегда ускоряет запросы"
+          }
+        },
+        {
+          "id": "star-size",
+          "label": {
+            "en": "Snowflakes store strictly less data",
+            "ru": "Снежинка хранит строго меньше данных"
+          }
+        },
+        {
+          "id": "star-tool",
+          "label": {
+            "en": "Snowflakes are only supported by cloud tools",
+            "ru": "Снежинку поддерживают только облачные инструменты"
+          }
+        }
+      ],
+      "expected": ["star-flat"],
+      "hint": {
+        "en": "The recommendation is about navigation and query cost \u2014 not storage.",
+        "ru": "Рекомендация \u2014 про навигацию и стоимость запросов, а не про хранение."
+      },
+      "model_answer": {
+        "en": "The star's flat, denormalized dimensions mean a single join per table and a shape business users can navigate directly. Snowflaking a hierarchy (product \u2192 subcategory \u2192 category) adds joins and navigation burden with no information advantage. For this mart, keep the product hierarchy flattened inside dim_product.",
+        "ru": "Плоские, денормализованные измерения «звезды» означают одно соединение на таблицу и форму, с которой бизнес-пользователь работает напрямую. «Заснеживание» иерархии (товар \u2192 подкатегория \u2192 категория) добавляет соединения и нагрузку на навигацию без информационного преимущества. Для этой витрины иерархия товара остаётся сплющенной внутри dim_product."
+      }
+    },
+    {
+      "id": "surrogate-keys",
+      "type": "concept",
+      "title": {
+        "en": "Surrogate keys, not source keys",
+        "ru": "Суррогатные ключи, а не ключи источника"
+      },
+      "body": {
+        "en": "Every dimension gets an anonymous integer surrogate key generated by the warehouse (1, 2, 3\u2026), not the source system's natural key. This is required because SCD type 2 creates several rows per business entity, and natural keys from different sources may clash. Fact-to-dimension joins always use surrogate keys. The date dimension is the one exemption: dim_time may use a meaningful key such as YYYYMMDD.",
+        "ru": "Каждое измерение получает анонимный целочисленный суррогатный ключ, сгенерированный хранилищем (1, 2, 3\u2026), а не естественный ключ системы-источника. Это необходимо, потому что SCD типа 2 порождает несколько строк на одну бизнес-сущность, а естественные ключи из разных источников могут конфликтовать. Соединения «факт\u2014измерение» всегда идут по суррогатным ключам. Единственное исключение \u2014 измерение даты: dim_time может использовать осмысленный ключ вида YYYYMMDD."
+      },
+      "reveal": {
+        "diagram": "schema",
+        "fragment": "    DIM_PRODUCT {\n        int product_key PK\n        string sku\n        string product_name\n        string brand\n        string category\n        string subcategory\n        string package_type\n        string unit_of_measure\n    }\n    DIM_PRODUCT ||--o{ FACT_SALES : \"product_key\""
+      }
+    },
+    {
+      "id": "scd-types",
+      "type": "concept",
+      "title": {
+        "en": "Slowly changing dimensions: overwrite or add a row",
+        "ru": "Медленно меняющиеся измерения: перезаписать или добавить строку"
+      },
+      "body": {
+        "en": "When a dimension attribute changes you choose how to respond. Type 1 overwrites the value in place and keeps no history \u2014 use it for corrections or attributes nobody analyzes over time. Type 2 preserves history by inserting a new row with a new surrogate key, plus effective-date, expiration-date and a current-row flag; facts join the surrogate key that was valid at the time of the event. Price, category and segment changes usually demand type 2.",
+        "ru": "Когда атрибут измерения меняется, вы выбираете, как реагировать. Тип 1 перезаписывает значение на месте и не хранит историю \u2014 подходит для исправлений или атрибутов, которые не анализируют во времени. Тип 2 сохраняет историю, добавляя новую строку с новым суррогатным ключом, а также дату начала действия, дату окончания и флаг текущей строки; факты соединяются с тем суррогатным ключом, который действовал в момент события. Изменения цены, категории и сегмента обычно требуют типа 2."
+      },
+      "reveal": {
+        "diagram": "schema",
+        "fragment": "    DIM_CUSTOMER {\n        int customer_key PK\n        string customer_id\n        string customer_name\n        string city\n        string state\n        string country\n        string customer_segment\n    }\n    DIM_CUSTOMER ||--o{ FACT_SALES : \"customer_key\""
+      }
+    },
+    {
+      "id": "conformed-dimensions",
+      "type": "concept",
+      "title": {
+        "en": "Conformed time and store dimensions",
+        "ru": "Согласованные измерения времени и магазина"
+      },
+      "body": {
+        "en": "dim_time and dim_store are conformed: reused with identical names, definitions and domain values, so a future inventory or returns mart can drill across to sales on the same rows. dim_time carries calendar and fiscal attributes (day, month, quarter, fiscal_year, is_holiday) and is keyed by date, not by surrogate. dim_store describes the physical location and its format; its attributes rarely change, so SCD type 1 suffices.",
+        "ru": "dim_time и dim_store \u2014 согласованные: они переиспользуются с одинаковыми именами, определениями и доменными значениями, поэтому будущая витрина запасов или возвратов сможет «сквозить» к продажам по тем же строкам. dim_time несёт календарные и фискальные атрибуты (день, месяц, квартал, fiscal_year, is_holiday) и ключуется датой, а не суррогатом. dim_store описывает торговую точку и её формат; его атрибуты меняются редко, поэтому достаточно SCD типа 1."
+      },
+      "reveal": {
+        "diagram": "schema",
+        "fragment": "    DIM_TIME {\n        int date_key PK\n        string day_of_week\n        int day_of_month\n        int month\n        int quarter\n        int year\n        int fiscal_month\n        int fiscal_quarter\n        int fiscal_year\n        string is_holiday\n    }\n    DIM_TIME ||--o{ FACT_SALES : \"date_key\"\n    DIM_STORE {\n        int store_key PK\n        string store_number\n        string store_name\n        string city\n        string region\n        string country\n        string store_format\n        int store_size_sq_m\n    }\n    DIM_STORE ||--o{ FACT_SALES : \"store_key\""
+      }
+    },
+    {
+      "id": "bi-as-product",
+      "type": "concept",
+      "title": {
+        "en": "The mart and dashboard as a product",
+        "ru": "Витрина и дашборд как продукт"
+      },
+      "body": {
+        "en": "Treat the mart, the dashboard and the metric definitions as a software product: named owners, documented definitions, a versioned schema, tests and SLAs. The dashboard should stay thin \u2014 it renders metrics, it does not re-implement business logic. Keep metric definitions in the semantic/modeling layer as the single source of truth, and treat the mart as a published API with a producer/consumer contract.",
+        "ru": "Относитесь к витрине, дашборду и определениям метрик как к программному продукту: поименованные владельцы, задокументированные определения, версионируемая схема, тесты и SLA. Дашборд должен оставаться тонким \u2014 он отображает метрики, а не переопределяет бизнес-логику. Держите определения метрик в семантическом слое как единый источник истины и относитесь к витрине как к опубликованному API с контрактом «производитель\u2014потребитель»."
+      },
+      "reveal": { "diagram": "flow", "fragment": "D[Star-schema data mart] --> E[BI dashboard]" }
+    },
+    {
+      "id": "change-management",
+      "type": "text",
+      "question": {
+        "en": "In your own words: how do you change the mart's schema without breaking the dashboard?",
+        "ru": "Сформулируйте своими словами: как менять схему витрины, не ломая дашборд?"
+      },
+      "concepts": [
+        {
+          "id": "versioning",
+          "terms": {
+            "en": ["version", "versioning", "version control", "numbered", "ordered migrations"],
+            "ru": ["версионирование", "версия", "контроль версий", "нумерованные миграции", "упорядоченные миграции"]
+          }
+        },
+        {
+          "id": "migration",
+          "terms": {
+            "en": ["migration", "additive", "backward-compatible", "expand and contract", "backfill", "deprecation"],
+            "ru": ["миграция", "аддитивные", "обратно совместимые", "расширить и свернуть", "перенос данных", "вывод из эксплуатации"]
+          }
+        },
+        {
+          "id": "contract",
+          "terms": {
+            "en": ["contract", "data contract", "producer", "consumer", "contract test", "schema validation"],
+            "ru": ["контракт", "контракт данных", "производитель", "потребитель", "контрактные тесты", "валидация схемы"]
+          }
+        }
+      ],
+      "hint": {
+        "en": "Forward-only versioning, additive migrations with expand-and-contract, and a documented producer/consumer contract.",
+        "ru": "Версионирование только вперёд, аддитивные миграции через «расширить и свернуть» и задокументированный контракт «производитель\u2014потребитель»."
+      },
+      "model_answer": {
+        "en": "Version the schema as code with numbered, forward-only migrations. Prefer additive, backward-compatible changes (new table, new column with a default); for destructive changes use expand-and-contract \u2014 add the new shape alongside the old, backfill, switch consumers, then drop the old after a deprecation window. A documented data contract (stable names, definitions, grain, types) plus contract tests turns a broken dashboard into a preventable, testable event.",
+        "ru": "Версионируйте схему как код нумерованными миграциями только вперёд. Предпочитайте аддитивные, обратно совместимые изменения (новая таблица, новая колонка со значением по умолчанию); для разрушающих изменений применяйте «расширить и свернуть» \u2014 добавьте новую форму рядом со старой, перенесите данные, переключите потребителей и лишь затем удалите старое после окна вывода из эксплуатации. Задокументированный контракт данных (стабильные имена, определения, зерно, типы) и контрактные тесты превращают сломанный дашборд в предотвратимое, тестируемое событие."
+      }
+    }
+  ]
+}
