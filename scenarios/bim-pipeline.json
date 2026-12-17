@@ -1,0 +1,365 @@
+{
+  "id": "bim-pipeline",
+  "title": {
+    "en": "BIM data pipeline: from financial model to project data mart",
+    "ru": "Конвейер данных BIM: от финансовой модели к витрине данных проекта"
+  },
+  "intro": {
+    "en": "A construction project ties together three sources — the financial-economic model (ФЭМ), the digital information model (ЦИМ/BIM, authored in CAD and exported to IFC at LOD 300) and the survey/localization model (ИЦММ). They all resolve into the unified reference data (ОБД НСИ), flow into the analytical warehouse (ХД) and land in the project data mart. Work through the pipeline, the three modeling levels, the object-to-master-data mapping and schema change management — and assemble the flow and object-model diagrams as you go.",
+    "ru": "Строительный проект связывает три источника — финансово-экономическую модель (ФЭМ), цифровую информационную модель (ЦИМ/BIM, созданную в САПР и экспортированную в IFC с уровнем LOD 300) и модель исходных данных о местоположении (ИЦММ). Все они сводятся в единую базу нормативно-справочной информации (ОБД НСИ), поступают в аналитическое хранилище (ХД) и попадают в витрину данных проекта. Пройдите сквозной поток, три уровня моделирования, отображение объектов в мастер-данные и управление изменениями схемы — и соберите диаграммы потока и объектной модели по ходу работы."
+  },
+  "diagrams": {
+    "flow": { "header": "flowchart LR" },
+    "schema": { "header": "erDiagram" }
+  },
+  "steps": [
+    {
+      "id": "flow-overview",
+      "type": "concept",
+      "title": {
+        "en": "The BIM data pipeline: three sources, one mart",
+        "ru": "Конвейер данных BIM: три источника — одна витрина"
+      },
+      "body": {
+        "en": "A construction project produces three overlapping views of the same objects. The financial-economic model (ФЭМ) carries cost and economics; the digital information model (ЦИМ, BIM) carries the project structure, authored in CAD and exported to IFC at LOD 300; the survey model (ИЦММ) carries location and surroundings. They flow through one unified reference base (ОБД НСИ) into the analytical warehouse (ХД) and finally into the project data mart. The model — not the tool — is the durable asset.",
+        "ru": "Строительный проект порождает три пересекающихся представления одних и тех же объектов. Финансово-экономическая модель (ФЭМ) несёт стоимость и экономику; цифровая информационная модель (ЦИМ, BIM) несёт структуру проекта, созданную в САПР и экспортированную в IFC на уровне LOD 300; модель исходных данных (ИЦММ) несёт местоположение и окружение. Они проходят через единую базу нормативно-справочной информации (ОБД НСИ) в аналитическое хранилище (ХД) и, наконец, в витрину данных проекта. Долговечный актив — модель, а не инструмент."
+      },
+      "reveal": { "diagram": "flow", "fragment": "A[\"ФЭМ — финансово-экономическая модель\"] --> B[\"ЦИМ — цифровая информационная модель (BIM)\"]" }
+    },
+    {
+      "id": "cim-role",
+      "type": "choice",
+      "question": {
+        "en": "What is the ЦИМ (digital information model) and what does it carry?",
+        "ru": "Что такое ЦИМ (цифровая информационная модель) и что она несёт?"
+      },
+      "options": [
+        {
+          "id": "cim-ifc",
+          "label": {
+            "en": "A structured project model authored in CAD and exported to IFC at LOD 300, holding the project structure",
+            "ru": "Структурированная модель проекта, созданная в САПР и экспортированная в IFC с уровнем LOD 300, содержащая структуру проекта"
+          }
+        },
+        {
+          "id": "cim-render",
+          "label": {
+            "en": "Only a static 3D rendering for presentation",
+            "ru": "Только статичная 3D-визуализация для презентации"
+          }
+        },
+        {
+          "id": "cim-sql",
+          "label": {
+            "en": "A relational SQL database of financial rows",
+            "ru": "Реляционная SQL-база финансовых строк"
+          }
+        },
+        {
+          "id": "cim-doc",
+          "label": {
+            "en": "An unstructured document archive",
+            "ru": "Неструктурированный архив документов"
+          }
+        }
+      ],
+      "expected": ["cim-ifc"],
+      "hint": {
+        "en": "ЦИМ is an information model, not a picture: it carries structure, geometry and attributes through an open exchange format.",
+        "ru": "ЦИМ — это информационная модель, а не картинка: она несёт структуру, геометрию и атрибуты через открытый формат обмена."
+      },
+      "model_answer": {
+        "en": "ЦИМ (BIM) is the digital information model of the project: authored in CAD, exported to the open IFC format at LOD 300, it carries the project structure — objects, their geometry, attributes and relationships — so downstream systems can consume it without the authoring tool.",
+        "ru": "ЦИМ (BIM) — цифровая информационная модель проекта: создаётся в САПР, экспортируется в открытый формат IFC с уровнем LOD 300 и несёт структуру проекта — объекты, их геометрию, атрибуты и связи, — чтобы нижестоящие системы могли потреблять её без исходного инструмента проектирования."
+      }
+    },
+    {
+      "id": "icimm-overlay",
+      "type": "concept",
+      "title": {
+        "en": "ИЦММ: survey data plus the IFC overlay",
+        "ru": "ИЦММ: данные изысканий плюс наложение IFC"
+      },
+      "body": {
+        "en": "The survey/localization model (ИЦММ) carries the source data about object location and surroundings — the results of engineering surveys — and overlays the 3D geometry from the IFC files on top of them. Where ЦИМ says what the object is, ИЦММ says where it sits in the real world. Together they give the object its spatial context before it enters the reference data.",
+        "ru": "Модель исходных данных о местоположении (ИЦММ) несёт исходные данные о расположении объектов и окружении — результаты инженерных изысканий — и накладывает на них 3D-геометрию из IFC-файлов. Если ЦИМ говорит, чем объект является, то ИЦММ — где он находится в реальном мире. Вместе они задают пространственный контекст объекта до его попадания в справочные данные."
+      },
+      "reveal": { "diagram": "flow", "fragment": "B[\"ЦИМ — цифровая информационная модель (BIM)\"] --> C[\"ИЦММ — исходные данные местоположения\"]" }
+    },
+    {
+      "id": "three-levels",
+      "type": "text",
+      "question": {
+        "en": "In your own words, name the three levels of data modeling and the question each one answers.",
+        "ru": "Сформулируйте своими словами три уровня моделирования данных и вопрос, на который отвечает каждый из них."
+      },
+      "concepts": [
+        {
+          "id": "conceptual",
+          "terms": {
+            "en": ["conceptual", "business view", "entities", "relationships", "glossary"],
+            "ru": ["концептуальная", "концептуальный", "бизнес-представление", "сущности", "связи", "глоссарий"]
+          }
+        },
+        {
+          "id": "logical",
+          "terms": {
+            "en": ["logical", "attributes", "keys", "data types", "natural keys"],
+            "ru": ["логическая", "логический", "атрибуты", "ключи", "типы данных", "естественные ключи"]
+          }
+        },
+        {
+          "id": "physical",
+          "terms": {
+            "en": ["physical", "tables", "columns", "indexes", "ddl", "surrogate", "partitioning"],
+            "ru": ["физическая", "физический", "таблицы", "колонки", "индексы", "ddl", "суррогатный", "партиционирование"]
+          }
+        }
+      ],
+      "hint": {
+        "en": "What business objects exist (conceptual) → what exactly we store and how it is structured (logical) → how it is realized in a specific database (physical). Whatever you leave out, we will highlight it in the result.",
+        "ru": "Какие бизнес-объекты существуют (концептуальный) → что именно мы храним и как структурируем (логический) → как это реализовано в конкретной СУБД (физический). Что не названо — подсветим в итоге."
+      },
+      "model_answer": {
+        "en": "Conceptual: which business objects exist (ФЭМ, ЦИМ, ИЦММ, НСИ) and how they relate — no keys, no types. Logical: objects with attributes, keys, data types and reference relationships — still platform-independent. Physical: tables, columns, surrogate keys, indexes and versioning in a specific database.",
+        "ru": "Концептуальный: какие бизнес-объекты существуют (ФЭМ, ЦИМ, ИЦММ, НСИ) и как они связаны — без ключей и типов. Логический: объекты с атрибутами, ключами, типами данных и справочными связями — всё ещё независимо от платформы. Физический: таблицы, колонки, суррогатные ключи, индексы и версионирование в конкретной СУБД."
+      }
+    },
+    {
+      "id": "nsd-master-data",
+      "type": "concept",
+      "title": {
+        "en": "ОБД НСИ: the unified reference data",
+        "ru": "ОБД НСИ: единая нормативно-справочная информация"
+      },
+      "body": {
+        "en": "The unified reference base (ОБД НСИ) is the master data layer: the dictionaries, classifiers and reference books shared across the project. ФЭМ, ЦИМ and ИЦММ objects do not duplicate each other's codes — they reference the same НСИ entries, which is what lets cost, structure and location agree on the same object. This is the integration point: master data, not ad-hoc copies.",
+        "ru": "Объединённая база нормативно-справочной информации (ОБД НСИ) — это слой мастер-данных: справочники, классификаторы и нормативные книги, общие для всего проекта. Объекты ФЭМ, ЦИМ и ИЦММ не дублируют коды друг друга — они ссылаются на одни и те же записи НСИ, что и позволяет стоимости, структуре и местоположению согласовываться по одному объекту. Это точка интеграции: мастер-данные, а не разрозненные копии."
+      },
+      "reveal": { "diagram": "flow", "fragment": "C[\"ИЦММ — исходные данные местоположения\"] --> D[\"ОБД НСИ — справочники / мастер-данные\"]" }
+    },
+    {
+      "id": "object-mapping",
+      "type": "choice",
+      "question": {
+        "en": "How do ФЭМ/ЦИМ/ИЦММ objects relate to the ОБД НСИ reference data?",
+        "ru": "Как объекты ФЭМ/ЦИМ/ИЦММ соотносятся со справочными данными ОБД НСИ?"
+      },
+      "options": [
+        {
+          "id": "mapping-reference",
+          "label": {
+            "en": "They resolve to shared master-data entries: each object references a НСИ code instead of keeping its own dictionary",
+            "ru": "Они сводятся к общим записям мастер-данных: каждый объект ссылается на код НСИ вместо собственного справочника"
+          }
+        },
+        {
+          "id": "mapping-copy",
+          "label": {
+            "en": "НСИ stores a full copy of every IFC object's geometry and attributes",
+            "ru": "НСИ хранит полную копию геометрии и атрибутов каждого объекта IFC"
+          }
+        },
+        {
+          "id": "mapping-drop",
+          "label": {
+            "en": "Objects replace НСИ entirely and carry their own classifiers",
+            "ru": "Объекты полностью заменяют НСИ и несут собственные классификаторы"
+          }
+        },
+        {
+          "id": "mapping-unrelated",
+          "label": {
+            "en": "НСИ is unrelated to the BIM objects",
+            "ru": "НСИ не связана с объектами BIM"
+          }
+        }
+      ],
+      "expected": ["mapping-reference"],
+      "hint": {
+        "en": "Master data is the integration point: it must be shared, not copied.",
+        "ru": "Мастер-данные — точка интеграции: их нужно разделять, а не копировать."
+      },
+      "model_answer": {
+        "en": "ФЭМ, ЦИМ and ИЦММ objects reference the same НСИ entries by code. That single source of truth for dictionaries and classifiers is what makes cost, structure and location agree on one object; copying a dictionary into each source would fragment the model.",
+        "ru": "Объекты ФЭМ, ЦИМ и ИЦММ ссылаются на одни и те же записи НСИ по коду. Этот единый источник истины для справочников и классификаторов и позволяет стоимости, структуре и местоположению согласовываться по одному объекту; копирование справочника в каждый источник раздробило бы модель."
+      }
+    },
+    {
+      "id": "object-model",
+      "type": "concept",
+      "title": {
+        "en": "The object model: conceptual level",
+        "ru": "Объектная модель: концептуальный уровень"
+      },
+      "body": {
+        "en": "At the conceptual level the model names the business objects and their relationships — no keys, no types. The ФЭМ object, ЦИМ object, ИЦММ object and the НСИ reference are the entities; the ФЭМ object is linked to its ЦИМ and ИЦММ counterparts «по объекту». Agree on this vocabulary before any table is drawn.",
+        "ru": "На концептуальном уровне модель называет бизнес-объекты и их связи — без ключей и типов. Объект ФЭМ, объект ЦИМ, объект ИЦММ и справочник НСИ — это сущности; объект ФЭМ связан со своими аналогами в ЦИМ и ИЦММ «по объекту». Согласуйте этот глоссарий до того, как будет нарисована любая таблица."
+      },
+      "reveal": {
+        "diagram": "schema",
+        "fragment": "    OBJECT_FEM {\n        string object_code\n        string object_name\n        string object_type\n    }\n    OBJECT_BIM {\n        string ifc_guid\n        string lod\n        string discipline\n    }\n    OBJECT_FEM ||--o{ OBJECT_BIM : \"связан по объекту\""
+      }
+    },
+    {
+      "id": "schema-logical",
+      "type": "concept",
+      "title": {
+        "en": "From conceptual to logical: keys and types",
+        "ru": "От концептуального к логическому: ключи и типы"
+      },
+      "body": {
+        "en": "The logical level adds structure while staying platform-independent: attributes, data types, and the natural keys each object already carries (object code, IFC GUID, survey id, reference code). The relationships become explicit — the ФЭМ object relates «по объекту» to ЦИМ and ИЦММ, and is classified by a НСИ reference. No surrogate keys yet; that is a physical decision.",
+        "ru": "Логический уровень добавляет структуру, оставаясь независимым от платформы: атрибуты, типы данных и естественные ключи, которые объекты уже несут (код объекта, IFC GUID, идентификатор изысканий, код справочника). Связи становятся явными — объект ФЭМ связан «по объекту» с ЦИМ и ИЦММ и классифицируется записью НСИ. Суррогатных ключей ещё нет; это решение физического уровня."
+      },
+      "reveal": {
+        "diagram": "schema",
+        "fragment": "    OBJECT_ICIMM {\n        string survey_id\n        string location_name\n        string coordinate_system\n    }\n    NSI_REFERENCE {\n        string reference_code\n        string reference_name\n        string reference_type\n    }\n    OBJECT_FEM ||--o{ OBJECT_ICIMM : \"связан по объекту\"\n    OBJECT_FEM }o--|| NSI_REFERENCE : \"классифицируется по справочнику\""
+      }
+    },
+    {
+      "id": "warehouse",
+      "type": "concept",
+      "title": {
+        "en": "The analytical warehouse (ХД): integrated, historical, versioned",
+        "ru": "Аналитическое хранилище (ХД): интегрированное, историческое, версионируемое"
+      },
+      "body": {
+        "en": "The warehouse (ХД) integrates the reference-mastered objects into an analytical store: historical, versioned, organized for analysis rather than for fast single-row writes. Each object row gets a surrogate key independent of the source codes, so schema and source changes do not cascade into every downstream consumer. This is where integration and history live, before the mart shapes them for the project.",
+        "ru": "Аналитическое хранилище (ХД) сводит объекты, прошедшие через мастер-данные, в аналитическую среду: историческую, версионируемую, организованную под анализ, а не под быстрые построчные записи. Каждая строка объекта получает суррогатный ключ, независимый от кодов источников, поэтому изменения схемы и источников не каскадно распространяются на всех нижестоящих потребителей. Здесь живут интеграция и история — до того, как витрина придаст им проектную форму."
+      },
+      "reveal": { "diagram": "flow", "fragment": "D[\"ОБД НСИ — справочники / мастер-данные\"] --> E[\"ХД — аналитическое хранилище\"]" }
+    },
+    {
+      "id": "warehouse-schema",
+      "type": "concept",
+      "title": {
+        "en": "Physical level: surrogate keys and versioning",
+        "ru": "Физический уровень: суррогатные ключи и версионирование"
+      },
+      "body": {
+        "en": "At the physical level the warehouse table materializes: a surrogate object_key (not the source code), the reference_code as a foreign key into НСИ, the planned_cost measure and a version column. The surrogate key decouples the warehouse from source-code churn; the version column is the hook for change management — the schema's history becomes data.",
+        "ru": "На физическом уровне материализуется таблица хранилища: суррогатный object_key (а не код источника), reference_code как внешний ключ в НСИ, показатель planned_cost и колонка version. Суррогатный ключ отвязывает хранилище от смены кодов источников; колонка version — зацепка для управления изменениями: история схемы становится данными."
+      },
+      "reveal": {
+        "diagram": "schema",
+        "fragment": "    DWH_OBJECT {\n        int object_key PK\n        string object_code\n        string reference_code FK\n        decimal planned_cost\n        int version\n    }\n    NSI_REFERENCE ||--o{ DWH_OBJECT : \"наполняет справочные атрибуты\""
+      }
+    },
+    {
+      "id": "mart",
+      "type": "concept",
+      "title": {
+        "en": "The project data mart: the shape the project queries",
+        "ru": "Витрина данных проекта: форма, с которой работает проект"
+      },
+      "body": {
+        "en": "The data mart (витрина) is the project-facing layer: a denormalized, purpose-built subset of the warehouse shaped for the project's questions — planned vs. actual cost, object status, variance. It is a published API with a producer/consumer contract, and it should stay thin: it renders metrics, it does not re-implement business logic.",
+        "ru": "Витрина данных — это слой, обращённый к проекту: денормализованное, целенаправленное подмножество хранилища, сформированное под вопросы проекта — плановая и фактическая стоимость, статус объекта, отклонение. Это опубликованный API с контрактом «производитель—потребитель», и он должен оставаться тонким: отображает метрики, а не переопределяет бизнес-логику."
+      },
+      "reveal": { "diagram": "flow", "fragment": "E[\"ХД — аналитическое хранилище\"] --> F[\"Витрина данных проекта\"]" }
+    },
+    {
+      "id": "mart-schema",
+      "type": "concept",
+      "title": {
+        "en": "The mart's physical shape: measures and variance",
+        "ru": "Физическая форма витрины: показатели и отклонение"
+      },
+      "body": {
+        "en": "The mart table is built for the project's questions: project_key and object_key join the project to the object, planned_cost and actual_cost carry the comparison, variance is computed at query time from their difference. Note what is not stored: no raw IFC geometry, no survey coordinates — the mart holds what the project measures, not what the sources authored.",
+        "ru": "Таблица витрины строится под вопросы проекта: project_key и object_key связывают проект с объектом, planned_cost и actual_cost несут сравнение, а отклонение (variance) вычисляется в момент запроса из их разности. Обратите внимание, чего здесь нет: ни сырой геометрии IFC, ни координат изысканий — витрина хранит то, что проект измеряет, а не то, что авторизовали источники."
+      },
+      "reveal": {
+        "diagram": "schema",
+        "fragment": "    MART_PROJECT {\n        int project_key PK\n        int object_key FK\n        decimal planned_cost\n        decimal actual_cost\n        decimal variance\n    }\n    DWH_OBJECT ||--o{ MART_PROJECT : \"формирует витрину\""
+      }
+    },
+    {
+      "id": "change-type",
+      "type": "choice",
+      "question": {
+        "en": "Which schema change can you ship without breaking the warehouse and mart consumers?",
+        "ru": "Какое изменение схемы можно выпустить, не ломая потребителей хранилища и витрины?"
+      },
+      "options": [
+        {
+          "id": "additive",
+          "label": {
+            "en": "Add a new column with a default value, or a new table",
+            "ru": "Добавить новую колонку со значением по умолчанию или новую таблицу"
+          }
+        },
+        {
+          "id": "drop",
+          "label": {
+            "en": "Drop an existing column immediately",
+            "ru": "Сразу удалить существующую колонку"
+          }
+        },
+        {
+          "id": "rename",
+          "label": {
+            "en": "Rename a column without telling consumers",
+            "ru": "Переименовать колонку, не уведомляя потребителей"
+          }
+        },
+        {
+          "id": "truncate",
+          "label": {
+            "en": "Truncate the fact table in place",
+            "ru": "Очистить таблицу фактов на месте"
+          }
+        }
+      ],
+      "expected": ["additive"],
+      "hint": {
+        "en": "Prefer backward-compatible, additive changes; destructive ones need a transition window.",
+        "ru": "Предпочитайте аддитивные, обратно совместимые изменения; разрушающие требуют переходного окна."
+      },
+      "model_answer": {
+        "en": "Ship additive, backward-compatible changes: a new column with a default, or a new table, leaves existing consumers working. Destructive changes — drop, rename, truncate — must go through expand-and-contract: add the new shape, backfill, switch consumers, then retire the old after a deprecation window.",
+        "ru": "Выпускайте аддитивные, обратно совместимые изменения: новая колонка со значением по умолчанию или новая таблица оставляют существующих потребителей в рабочем состоянии. Разрушающие изменения — удаление, переименование, очистка — должны проходить через «расширить и свернуть»: добавьте новую форму, перенесите данные, переключите потребителей и лишь затем выведите старую из эксплуатации после окна."
+      }
+    },
+    {
+      "id": "change-management",
+      "type": "text",
+      "question": {
+        "en": "In your own words: how do you change the warehouse and mart schema without breaking consumers?",
+        "ru": "Сформулируйте своими словами: как менять схему хранилища и витрины, не ломая потребителей?"
+      },
+      "concepts": [
+        {
+          "id": "versioning",
+          "terms": {
+            "en": ["version", "versioning", "version control", "numbered", "migrations"],
+            "ru": ["версионирование", "версия", "контроль версий", "нумерованные", "миграции"]
+          }
+        },
+        {
+          "id": "migration",
+          "terms": {
+            "en": ["migration", "additive", "backward-compatible", "expand and contract", "backfill", "deprecation"],
+            "ru": ["миграция", "аддитивные", "обратно совместимые", "расширить и свернуть", "перенос данных", "вывод из эксплуатации"]
+          }
+        },
+        {
+          "id": "contract",
+          "terms": {
+            "en": ["contract", "data contract", "schema validation", "producer", "consumer"],
+            "ru": ["контракт", "контракт данных", "валидация схемы", "производитель", "потребитель"]
+          }
+        }
+      ],
+      "hint": {
+        "en": "Forward-only versioning, additive migrations through expand-and-contract, and a documented producer/consumer contract.",
+        "ru": "Версионирование только вперёд, аддитивные миграции через «расширить и свернуть» и задокументированный контракт «производитель—потребитель»."
+      },
+      "model_answer": {
+        "en": "Version the schema as code with numbered, forward-only migrations. Prefer additive, backward-compatible changes (new table, new column with a default); for destructive changes use expand-and-contract — add the new shape alongside the old, backfill, switch consumers, then drop the old after a deprecation window. A documented data contract (stable names, definitions, keys, types) plus contract tests turns a broken mart into a preventable, testable event.",
+        "ru": "Версионируйте схему как код нумерованными миграциями только вперёд. Предпочитайте аддитивные, обратно совместимые изменения (новая таблица, новая колонка со значением по умолчанию); для разрушающих изменений применяйте «расширить и свернуть» — добавьте новую форму рядом со старой, перенесите данные, переключите потребителей и лишь затем удалите старое после окна вывода из эксплуатации. Задокументированный контракт данных (стабильные имена, определения, ключи, типы) и контрактные тесты превращают сломанную витрину в предотвратимое, тестируемое событие."
+      }
+    }
+  ]
+}

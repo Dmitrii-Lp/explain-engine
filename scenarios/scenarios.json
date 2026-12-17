@@ -7,5 +7,14 @@
     },
     "file": "scenarios/mart-universal.json",
     "order": 1
+  },
+  {
+    "id": "bim-pipeline",
+    "title": {
+      "en": "BIM data pipeline: from financial model to project data mart",
+      "ru": "Конвейер данных BIM: от финансовой модели к витрине данных проекта"
+    },
+    "file": "scenarios/bim-pipeline.json",
+    "order": 2
   }
 ]
