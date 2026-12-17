@@ -24,7 +24,7 @@
         "en": "A retail chain captures every sale in its operational system (OLTP), but that system is built for fast single-row writes, not for analysis across history and processes. The answer is a pipeline: OLTP source \u2192 staging \u2192 dimensional data warehouse \u2192 star-schema data mart \u2192 BI dashboard. The model, not the tool, is the durable asset \u2014 the BI layer stays interchangeable.",
         "ru": "Розничная сеть фиксирует каждую продажу в операционной системе (OLTP), но она построена под быстрые построчные записи, а не под анализ по истории и процессам. Ответ \u2014 конвейер: OLTP-источник \u2192 область подготовки \u2192 многомерное хранилище данных \u2192 витрина по схеме «звезда» \u2192 BI-дашборд. Долговечный актив \u2014 это модель, а не инструмент: слой BI остаётся взаимозаменяемым."
       },
-      "reveal": { "diagram": "flow", "fragment": "A[OLTP source] --> B[Staging area]" }
+      "reveal": { "diagram": "flow", "fragment": {"en": "A[OLTP source] --> B[Staging area]", "ru": "A[OLTP-источник] --> B[область подготовки]"} }
     },
     {
       "id": "staging-role",
@@ -84,7 +84,7 @@
         "en": "In the Kimball approach the dimensional warehouse is the union of conformed dimensional models built process by process \u2014 the \u201cbus\u201d. A conformed dimension is reused with identical names, definitions and domain values across fact tables, which is what lets separate facts be drilled across in one report. Integration comes from shared dimensions, not from a separate normalized store.",
         "ru": "В подходе Кимбалла многомерное хранилище \u2014 это объединение согласованных многомерных моделей, строящихся процесс за процессом, \u2014 «шина». Согласованное измерение переиспользуется с одинаковыми именами, определениями и доменными значениями в разных таблицах фактов; именно это позволяет «сквозить» (drill-across) между отдельными фактами в одном отчёте. Интеграция достигается общими измерениями, а не отдельным нормализованным слоем."
       },
-      "reveal": { "diagram": "flow", "fragment": "B[Staging area] --> C[Dimensional data warehouse]" }
+      "reveal": { "diagram": "flow", "fragment": {"en": "B[Staging area] --> C[Dimensional data warehouse]", "ru": "B[область подготовки] --> C[многомерное хранилище данных]"} }
     },
     {
       "id": "three-levels",
@@ -136,7 +136,7 @@
         "en": "A fact table stores the numeric measurements of a business event \u2014 one row per event at the declared grain. Dimension tables carry the descriptive context: who, what, where, when, why. The grain is the business definition of one fact row; every dimension and measure must stay consistent with it. Here the grain is: one row = one scanned line item on a customer's receipt.",
         "ru": "Таблица фактов хранит числовые показатели бизнес-события \u2014 одна строка на событие при заявленном зерне. Таблицы измерений несут описательный контекст: кто, что, где, когда, почему. Зерно \u2014 это бизнес-определение одной строки факта; каждое измерение и показатель должны быть согласованы с ним. Здесь зерно: одна строка = одна отсканированная позиция в чеке покупателя."
       },
-      "reveal": { "diagram": "flow", "fragment": "C[Dimensional data warehouse] --> D[Star-schema data mart]" }
+      "reveal": { "diagram": "flow", "fragment": {"en": "C[Dimensional data warehouse] --> D[Star-schema data mart]", "ru": "C[многомерное хранилище данных] --> D[витрина по схеме «звезда»]"} }
     },
     {
       "id": "grain-of-sales",
@@ -198,7 +198,7 @@
       },
       "reveal": {
         "diagram": "schema",
-        "fragment": "    FACT_SALES {\n        int product_key FK\n        int customer_key FK\n        int date_key FK\n        int store_key FK\n        string transaction_number\n        int quantity_sold\n        decimal extended_sales_amount\n        decimal cost_amount\n        decimal gross_profit_amount\n    }"
+        "fragment": {"en": "    FACT_SALES {\n        int product_key FK\n        int customer_key FK\n        int date_key FK\n        int store_key FK\n        string transaction_number\n        int quantity_sold\n        decimal extended_sales_amount\n        decimal cost_amount\n        decimal gross_profit_amount\n    }", "ru": "    FACT_SALES {\n        int product_key FK\n        int customer_key FK\n        int date_key FK\n        int store_key FK\n        string transaction_number\n        int quantity_sold\n        decimal extended_sales_amount\n        decimal cost_amount\n        decimal gross_profit_amount\n    }"}
       }
     },
     {
@@ -261,7 +261,7 @@
       },
       "reveal": {
         "diagram": "schema",
-        "fragment": "    DIM_PRODUCT {\n        int product_key PK\n        string sku\n        string product_name\n        string brand\n        string category\n        string subcategory\n        string package_type\n        string unit_of_measure\n    }\n    DIM_PRODUCT ||--o{ FACT_SALES : \"product_key\""
+        "fragment": {"en": "    DIM_PRODUCT {\n        int product_key PK\n        string sku\n        string product_name\n        string brand\n        string category\n        string subcategory\n        string package_type\n        string unit_of_measure\n    }\n    DIM_PRODUCT ||--o{ FACT_SALES : \"product_key\"", "ru": "    DIM_PRODUCT {\n        int product_key PK\n        string sku\n        string product_name\n        string brand\n        string category\n        string subcategory\n        string package_type\n        string unit_of_measure\n    }\n    DIM_PRODUCT ||--o{ FACT_SALES : \"ключ товара\""}
       }
     },
     {
@@ -277,7 +277,7 @@
       },
       "reveal": {
         "diagram": "schema",
-        "fragment": "    DIM_CUSTOMER {\n        int customer_key PK\n        string customer_id\n        string customer_name\n        string city\n        string state\n        string country\n        string customer_segment\n    }\n    DIM_CUSTOMER ||--o{ FACT_SALES : \"customer_key\""
+        "fragment": {"en": "    DIM_CUSTOMER {\n        int customer_key PK\n        string customer_id\n        string customer_name\n        string city\n        string state\n        string country\n        string customer_segment\n    }\n    DIM_CUSTOMER ||--o{ FACT_SALES : \"customer_key\"", "ru": "    DIM_CUSTOMER {\n        int customer_key PK\n        string customer_id\n        string customer_name\n        string city\n        string state\n        string country\n        string customer_segment\n    }\n    DIM_CUSTOMER ||--o{ FACT_SALES : \"ключ покупателя\""}
       }
     },
     {
@@ -293,7 +293,7 @@
       },
       "reveal": {
         "diagram": "schema",
-        "fragment": "    DIM_TIME {\n        int date_key PK\n        string day_of_week\n        int day_of_month\n        int month\n        int quarter\n        int year\n        int fiscal_month\n        int fiscal_quarter\n        int fiscal_year\n        string is_holiday\n    }\n    DIM_TIME ||--o{ FACT_SALES : \"date_key\"\n    DIM_STORE {\n        int store_key PK\n        string store_number\n        string store_name\n        string city\n        string region\n        string country\n        string store_format\n        int store_size_sq_m\n    }\n    DIM_STORE ||--o{ FACT_SALES : \"store_key\""
+        "fragment": {"en": "    DIM_TIME {\n        int date_key PK\n        string day_of_week\n        int day_of_month\n        int month\n        int quarter\n        int year\n        int fiscal_month\n        int fiscal_quarter\n        int fiscal_year\n        string is_holiday\n    }\n    DIM_TIME ||--o{ FACT_SALES : \"date_key\"\n    DIM_STORE {\n        int store_key PK\n        string store_number\n        string store_name\n        string city\n        string region\n        string country\n        string store_format\n        int store_size_sq_m\n    }\n    DIM_STORE ||--o{ FACT_SALES : \"store_key\"", "ru": "    DIM_TIME {\n        int date_key PK\n        string day_of_week\n        int day_of_month\n        int month\n        int quarter\n        int year\n        int fiscal_month\n        int fiscal_quarter\n        int fiscal_year\n        string is_holiday\n    }\n    DIM_TIME ||--o{ FACT_SALES : \"ключ даты\"\n    DIM_STORE {\n        int store_key PK\n        string store_number\n        string store_name\n        string city\n        string region\n        string country\n        string store_format\n        int store_size_sq_m\n    }\n    DIM_STORE ||--o{ FACT_SALES : \"ключ магазина\""}
       }
     },
     {
@@ -307,7 +307,7 @@
         "en": "Treat the mart, the dashboard and the metric definitions as a software product: named owners, documented definitions, a versioned schema, tests and SLAs. The dashboard should stay thin \u2014 it renders metrics, it does not re-implement business logic. Keep metric definitions in the semantic/modeling layer as the single source of truth, and treat the mart as a published API with a producer/consumer contract.",
         "ru": "Относитесь к витрине, дашборду и определениям метрик как к программному продукту: поименованные владельцы, задокументированные определения, версионируемая схема, тесты и SLA. Дашборд должен оставаться тонким \u2014 он отображает метрики, а не переопределяет бизнес-логику. Держите определения метрик в семантическом слое как единый источник истины и относитесь к витрине как к опубликованному API с контрактом «производитель\u2014потребитель»."
       },
-      "reveal": { "diagram": "flow", "fragment": "D[Star-schema data mart] --> E[BI dashboard]" }
+      "reveal": { "diagram": "flow", "fragment": {"en": "D[Star-schema data mart] --> E[BI dashboard]", "ru": "D[витрина по схеме «звезда»] --> E[BI-дашборд]"} }
     },
     {
       "id": "change-management",

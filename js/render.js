@@ -310,7 +310,7 @@ export function mount(rootEl) {
       const diagramContainer = el('div', { class: 'diagram' });
       block.append(diagramContainer);
       section.append(block);
-      renderMermaidInto(diagramContainer, assembleDiagrams(scenario, session)[id]);
+      renderMermaidInto(diagramContainer, assembleDiagrams(scenario, session, lang)[id]);
     }
     container.append(section);
   }
@@ -340,7 +340,7 @@ export function mount(rootEl) {
         } else {
           const container = el('div', { class: 'diagram' });
           block.append(container);
-          renderMermaidInto(container, assembleDiagrams(scenario, session)[id]);
+          renderMermaidInto(container, assembleDiagrams(scenario, session, lang)[id]);
         }
         card.append(block);
       }

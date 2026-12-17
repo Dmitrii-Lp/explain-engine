@@ -58,18 +58,26 @@ test('computeModel and computeGaps aggregate answers', () => {
 });
 test('assembleDiagrams joins header and revealed fragments, skips missing diagrams', () => {
   const sc = loadScenario(JSON.stringify({ id:'x', title:{en:'T'}, diagrams:{ flow:{header:'flowchart LR'} },
-    steps:[ {id:'s1', type:'concept', title:{en:'A'}, body:{en:'B'}, reveal:{diagram:'flow', fragment:'A --> B'}} ] }));
+    steps:[ {id:'s1', type:'concept', title:{en:'A'}, body:{en:'B'}, reveal:{diagram:'flow', fragment:{en:'A --> B', ru:'А --> Б'}}} ] }));
   const s = createSession(sc);
   applyReveal(s, currentStep(s));
-  assert.equal(assembleDiagrams(sc, s).flow, 'flowchart LR\nA --> B');
+  assert.equal(assembleDiagrams(sc, s, 'en').flow, 'flowchart LR\nA --> B');
 });
 test('assembleDiagrams returns header only when no fragments', () => {
   const sc = loadScenario(JSON.stringify({ id:'x', title:{en:'T'}, diagrams:{ flow:{header:'flowchart LR'} }, steps:[] }));
-  assert.equal(assembleDiagrams(sc, createSession(sc)).flow, 'flowchart LR');
+  assert.equal(assembleDiagrams(sc, createSession(sc), 'en').flow, 'flowchart LR');
+});
+test('assembleDiagrams resolves fragment language via lang argument', () => {
+  const sc = loadScenario(JSON.stringify({ id:'x', title:{en:'T'}, diagrams:{ flow:{header:'flowchart LR'} },
+    steps:[ {id:'s1', type:'concept', title:{en:'A'}, body:{en:'B'}, reveal:{diagram:'flow', fragment:{en:'A[OLTP source] --> B[Staging area]', ru:'A[Источник OLTP] --> B[Область подготовки]'}}} ] }));
+  const s = createSession(sc);
+  applyReveal(s, currentStep(s));
+  assert.equal(assembleDiagrams(sc, s, 'en').flow, 'flowchart LR\nA[OLTP source] --> B[Staging area]');
+  assert.equal(assembleDiagrams(sc, s, 'ru').flow, 'flowchart LR\nA[Источник OLTP] --> B[Область подготовки]');
 });
 test('buildExportMarkdown includes diagram, methodology and gaps', () => {
   const sc = loadScenario(JSON.stringify({ id:'x', title:{en:'T'}, diagrams:{ flow:{header:'flowchart LR'} },
-    steps:[ {id:'s1', type:'concept', title:{en:'Why'}, body:{en:'Because'}, reveal:{diagram:'flow', fragment:'A --> B'}},
+    steps:[ {id:'s1', type:'concept', title:{en:'Why'}, body:{en:'Because'}, reveal:{diagram:'flow', fragment:{en:'A --> B', ru:'А --> Б'}}},
             {id:'s2', type:'text', question:{en:'Q'}, concepts:[{id:'md', terms:{en:['master data']}}], model_answer:{en:'MD is...'}} ]}));
   const s = createSession(sc);
   applyReveal(s, currentStep(s));
@@ -77,6 +85,7 @@ test('buildExportMarkdown includes diagram, methodology and gaps', () => {
   const md = buildExportMarkdown(sc, s, 'en');
   assert.ok(md.includes('```mermaid'));
   assert.ok(md.includes('flowchart LR'));
+  assert.ok(md.includes('A --> B'));
   assert.ok(md.includes('Because'));
   assert.ok(md.includes('MD is...'));
   assert.ok(md.includes('md'));

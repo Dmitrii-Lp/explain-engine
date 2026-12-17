@@ -135,11 +135,11 @@ export function applyReveal(session, step) {
   return true;
 }
 
-export function assembleDiagrams(scenario, session) {
+export function assembleDiagrams(scenario, session, lang) {
   const out = {};
   for (const [id, diagram] of Object.entries(scenario.diagrams || {})) {
     const header = diagram.header ?? '';
-    const fragments = session.revealed[id] || [];
+    const fragments = (session.revealed[id] || []).map((fragment) => field(fragment, lang));
     out[id] = fragments.length === 0
       ? header
       : `${header}\n${fragments.join('\n')}`;
@@ -157,7 +157,7 @@ export function buildExportMarkdown(scenario, session, lang) {
     lines.push(field(scenario.intro, L));
   }
 
-  const diagrams = assembleDiagrams(scenario, session);
+  const diagrams = assembleDiagrams(scenario, session, L);
   const diagramIds = Object.keys(diagrams);
   if (diagramIds.length > 0) {
     lines.push('');

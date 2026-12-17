@@ -24,7 +24,7 @@
         "en": "A construction project produces three overlapping views of the same objects. The financial-economic model (ФЭМ) carries cost and economics; the digital information model (ЦИМ, BIM) carries the project structure, authored in CAD and exported to IFC at LOD 300; the survey model (ИЦММ) carries location and surroundings. They flow through one unified reference base (ОБД НСИ) into the analytical warehouse (ХД) and finally into the project data mart. The model — not the tool — is the durable asset.",
         "ru": "Строительный проект порождает три пересекающихся представления одних и тех же объектов. Финансово-экономическая модель (ФЭМ) несёт стоимость и экономику; цифровая информационная модель (ЦИМ, BIM) несёт структуру проекта, созданную в САПР и экспортированную в IFC на уровне LOD 300; модель исходных данных (ИЦММ) несёт местоположение и окружение. Они проходят через единую базу нормативно-справочной информации (ОБД НСИ) в аналитическое хранилище (ХД) и, наконец, в витрину данных проекта. Долговечный актив — модель, а не инструмент."
       },
-      "reveal": { "diagram": "flow", "fragment": "A[\"ФЭМ — финансово-экономическая модель\"] --> B[\"ЦИМ — цифровая информационная модель (BIM)\"]" }
+      "reveal": { "diagram": "flow", "fragment": {"en": "A[\"ФЭМ — financial-economic model\"] --> B[\"ЦИМ — digital information model (BIM)\"]", "ru": "A[\"ФЭМ — финансово-экономическая модель\"] --> B[\"ЦИМ — цифровая информационная модель (BIM)\"]"} }
     },
     {
       "id": "cim-role",
@@ -84,7 +84,7 @@
         "en": "The survey/localization model (ИЦММ) carries the source data about object location and surroundings — the results of engineering surveys — and overlays the 3D geometry from the IFC files on top of them. Where ЦИМ says what the object is, ИЦММ says where it sits in the real world. Together they give the object its spatial context before it enters the reference data.",
         "ru": "Модель исходных данных о местоположении (ИЦММ) несёт исходные данные о расположении объектов и окружении — результаты инженерных изысканий — и накладывает на них 3D-геометрию из IFC-файлов. Если ЦИМ говорит, чем объект является, то ИЦММ — где он находится в реальном мире. Вместе они задают пространственный контекст объекта до его попадания в справочные данные."
       },
-      "reveal": { "diagram": "flow", "fragment": "B[\"ЦИМ — цифровая информационная модель (BIM)\"] --> C[\"ИЦММ — исходные данные местоположения\"]" }
+      "reveal": { "diagram": "flow", "fragment": {"en": "B[\"ЦИМ — digital information model (BIM)\"] --> C[\"ИЦММ — survey/localization data\"]", "ru": "B[\"ЦИМ — цифровая информационная модель (BIM)\"] --> C[\"ИЦММ — исходные данные местоположения\"]"} }
     },
     {
       "id": "three-levels",
@@ -136,7 +136,7 @@
         "en": "The unified reference base (ОБД НСИ) is the master data layer: the dictionaries, classifiers and reference books shared across the project. ФЭМ, ЦИМ and ИЦММ objects do not duplicate each other's codes — they reference the same НСИ entries, which is what lets cost, structure and location agree on the same object. This is the integration point: master data, not ad-hoc copies.",
         "ru": "Объединённая база нормативно-справочной информации (ОБД НСИ) — это слой мастер-данных: справочники, классификаторы и нормативные книги, общие для всего проекта. Объекты ФЭМ, ЦИМ и ИЦММ не дублируют коды друг друга — они ссылаются на одни и те же записи НСИ, что и позволяет стоимости, структуре и местоположению согласовываться по одному объекту. Это точка интеграции: мастер-данные, а не разрозненные копии."
       },
-      "reveal": { "diagram": "flow", "fragment": "C[\"ИЦММ — исходные данные местоположения\"] --> D[\"ОБД НСИ — справочники / мастер-данные\"]" }
+      "reveal": { "diagram": "flow", "fragment": {"en": "C[\"ИЦММ — survey/localization data\"] --> D[\"ОБД НСИ — reference / master data\"]", "ru": "C[\"ИЦММ — исходные данные местоположения\"] --> D[\"ОБД НСИ — справочники / мастер-данные\"]"} }
     },
     {
       "id": "object-mapping",
@@ -198,7 +198,7 @@
       },
       "reveal": {
         "diagram": "schema",
-        "fragment": "    OBJECT_FEM {\n        string object_code\n        string object_name\n        string object_type\n    }\n    OBJECT_BIM {\n        string ifc_guid\n        string lod\n        string discipline\n    }\n    OBJECT_FEM ||--o{ OBJECT_BIM : \"связан по объекту\""
+        "fragment": {"en": "    OBJECT_FEM {\n        string object_code\n        string object_name\n        string object_type\n    }\n    OBJECT_BIM {\n        string ifc_guid\n        string lod\n        string discipline\n    }\n    OBJECT_FEM ||--o{ OBJECT_BIM : \"linked by object\"", "ru": "    OBJECT_FEM {\n        string object_code\n        string object_name\n        string object_type\n    }\n    OBJECT_BIM {\n        string ifc_guid\n        string lod\n        string discipline\n    }\n    OBJECT_FEM ||--o{ OBJECT_BIM : \"связан по объекту\""}
       }
     },
     {
@@ -214,7 +214,7 @@
       },
       "reveal": {
         "diagram": "schema",
-        "fragment": "    OBJECT_ICIMM {\n        string survey_id\n        string location_name\n        string coordinate_system\n    }\n    NSI_REFERENCE {\n        string reference_code\n        string reference_name\n        string reference_type\n    }\n    OBJECT_FEM ||--o{ OBJECT_ICIMM : \"связан по объекту\"\n    OBJECT_FEM }o--|| NSI_REFERENCE : \"классифицируется по справочнику\""
+        "fragment": {"en": "    OBJECT_ICIMM {\n        string survey_id\n        string location_name\n        string coordinate_system\n    }\n    NSI_REFERENCE {\n        string reference_code\n        string reference_name\n        string reference_type\n    }\n    OBJECT_FEM ||--o{ OBJECT_ICIMM : \"linked by object\"\n    OBJECT_FEM }o--|| NSI_REFERENCE : \"classified by reference\"", "ru": "    OBJECT_ICIMM {\n        string survey_id\n        string location_name\n        string coordinate_system\n    }\n    NSI_REFERENCE {\n        string reference_code\n        string reference_name\n        string reference_type\n    }\n    OBJECT_FEM ||--o{ OBJECT_ICIMM : \"связан по объекту\"\n    OBJECT_FEM }o--|| NSI_REFERENCE : \"классифицируется по справочнику\""}
       }
     },
     {
@@ -228,7 +228,7 @@
         "en": "The warehouse (ХД) integrates the reference-mastered objects into an analytical store: historical, versioned, organized for analysis rather than for fast single-row writes. Each object row gets a surrogate key independent of the source codes, so schema and source changes do not cascade into every downstream consumer. This is where integration and history live, before the mart shapes them for the project.",
         "ru": "Аналитическое хранилище (ХД) сводит объекты, прошедшие через мастер-данные, в аналитическую среду: историческую, версионируемую, организованную под анализ, а не под быстрые построчные записи. Каждая строка объекта получает суррогатный ключ, независимый от кодов источников, поэтому изменения схемы и источников не каскадно распространяются на всех нижестоящих потребителей. Здесь живут интеграция и история — до того, как витрина придаст им проектную форму."
       },
-      "reveal": { "diagram": "flow", "fragment": "D[\"ОБД НСИ — справочники / мастер-данные\"] --> E[\"ХД — аналитическое хранилище\"]" }
+      "reveal": { "diagram": "flow", "fragment": {"en": "D[\"ОБД НСИ — reference / master data\"] --> E[\"ХД — analytical warehouse\"]", "ru": "D[\"ОБД НСИ — справочники / мастер-данные\"] --> E[\"ХД — аналитическое хранилище\"]"} }
     },
     {
       "id": "warehouse-schema",
@@ -243,7 +243,7 @@
       },
       "reveal": {
         "diagram": "schema",
-        "fragment": "    DWH_OBJECT {\n        int object_key PK\n        string object_code\n        string reference_code FK\n        decimal planned_cost\n        int version\n    }\n    NSI_REFERENCE ||--o{ DWH_OBJECT : \"наполняет справочные атрибуты\""
+        "fragment": {"en": "    DWH_OBJECT {\n        int object_key PK\n        string object_code\n        string reference_code FK\n        decimal planned_cost\n        int version\n    }\n    NSI_REFERENCE ||--o{ DWH_OBJECT : \"populates reference attributes\"", "ru": "    DWH_OBJECT {\n        int object_key PK\n        string object_code\n        string reference_code FK\n        decimal planned_cost\n        int version\n    }\n    NSI_REFERENCE ||--o{ DWH_OBJECT : \"наполняет справочные атрибуты\""}
       }
     },
     {
@@ -257,7 +257,7 @@
         "en": "The data mart (витрина) is the project-facing layer: a denormalized, purpose-built subset of the warehouse shaped for the project's questions — planned vs. actual cost, object status, variance. It is a published API with a producer/consumer contract, and it should stay thin: it renders metrics, it does not re-implement business logic.",
         "ru": "Витрина данных — это слой, обращённый к проекту: денормализованное, целенаправленное подмножество хранилища, сформированное под вопросы проекта — плановая и фактическая стоимость, статус объекта, отклонение. Это опубликованный API с контрактом «производитель—потребитель», и он должен оставаться тонким: отображает метрики, а не переопределяет бизнес-логику."
       },
-      "reveal": { "diagram": "flow", "fragment": "E[\"ХД — аналитическое хранилище\"] --> F[\"Витрина данных проекта\"]" }
+      "reveal": { "diagram": "flow", "fragment": {"en": "E[\"ХД — analytical warehouse\"] --> F[\"Project data mart\"]", "ru": "E[\"ХД — аналитическое хранилище\"] --> F[\"Витрина данных проекта\"]"} }
     },
     {
       "id": "mart-schema",
@@ -272,7 +272,7 @@
       },
       "reveal": {
         "diagram": "schema",
-        "fragment": "    MART_PROJECT {\n        int project_key PK\n        int object_key FK\n        decimal planned_cost\n        decimal actual_cost\n    }\n    DWH_OBJECT ||--o{ MART_PROJECT : \"формирует витрину\""
+        "fragment": {"en": "    MART_PROJECT {\n        int project_key PK\n        int object_key FK\n        decimal planned_cost\n        decimal actual_cost\n    }\n    DWH_OBJECT ||--o{ MART_PROJECT : \"forms the mart\"", "ru": "    MART_PROJECT {\n        int project_key PK\n        int object_key FK\n        decimal planned_cost\n        decimal actual_cost\n    }\n    DWH_OBJECT ||--o{ MART_PROJECT : \"формирует витрину\""}
       }
     },
     {
