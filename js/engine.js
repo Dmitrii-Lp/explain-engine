@@ -1,3 +1,5 @@
+import { field, t } from './i18n.js';
+
 export const VERSION = '0.1.0';
 
 export function loadScenario(jsonText) {
@@ -87,4 +89,113 @@ export function answerText(session, stepId, text, lang) {
   const result = { matched, missed };
   session.answers[stepId] = result;
   return result;
+}
+
+function pushUnique(arr, value) {
+  if (!arr.includes(value)) arr.push(value);
+}
+
+export function computeModel(session) {
+  const choices = [];
+  const concepts = [];
+  for (const step of session.scenario.steps) {
+    const answer = session.answers[step.id];
+    if (answer === undefined) continue;
+    if (step.type === 'choice') {
+      for (const id of answer) pushUnique(choices, id);
+    } else if (step.type === 'text') {
+      for (const id of answer.matched) pushUnique(concepts, id);
+    }
+  }
+  return { choices, concepts };
+}
+
+export function computeGaps(session) {
+  const choices = [];
+  const concepts = [];
+  for (const step of session.scenario.steps) {
+    const answer = session.answers[step.id];
+    if (answer === undefined) continue;
+    if (step.type === 'choice') {
+      for (const id of step.expected || []) {
+        if (!answer.includes(id)) pushUnique(choices, id);
+      }
+    } else if (step.type === 'text') {
+      for (const id of answer.missed) pushUnique(concepts, id);
+    }
+  }
+  return { choices, concepts };
+}
+
+export function applyReveal(session, step) {
+  if (!step || !step.reveal) return false;
+  const { diagram, fragment } = step.reveal;
+  if (!session.revealed[diagram]) session.revealed[diagram] = [];
+  session.revealed[diagram].push(fragment);
+  return true;
+}
+
+export function assembleDiagrams(scenario, session) {
+  const out = {};
+  for (const [id, diagram] of Object.entries(scenario.diagrams || {})) {
+    const header = diagram.header ?? '';
+    const fragments = session.revealed[id] || [];
+    out[id] = fragments.length === 0
+      ? header
+      : `${header}\n${fragments.join('\n')}`;
+  }
+  return out;
+}
+
+export function buildExportMarkdown(scenario, session, lang) {
+  const L = lang || 'en';
+  const lines = [];
+
+  lines.push(`# ${field(scenario.title, L)}`);
+  if (scenario.intro) {
+    lines.push('');
+    lines.push(field(scenario.intro, L));
+  }
+
+  const diagrams = assembleDiagrams(scenario, session);
+  const diagramIds = Object.keys(diagrams);
+  if (diagramIds.length > 0) {
+    lines.push('');
+    for (const id of diagramIds) {
+      lines.push('```mermaid');
+      lines.push(diagrams[id]);
+      lines.push('```');
+      lines.push('');
+    }
+  }
+
+  lines.push(`## ${t(L, 'methodology')}`);
+  lines.push('');
+  for (const step of scenario.steps) {
+    if (step.type === 'concept') {
+      lines.push(`### ${field(step.title, L)}`);
+      lines.push('');
+      lines.push(field(step.body, L));
+      lines.push('');
+    } else if (step.model_answer) {
+      lines.push(field(step.model_answer, L));
+      lines.push('');
+    }
+  }
+
+  const model = computeModel(session);
+  const gaps = computeGaps(session);
+  lines.push(`## ${t(L, 'yourResult')}`);
+  lines.push('');
+  lines.push(`**${t(L, 'yourModel')}**`);
+  lines.push('');
+  if (model.choices.length) lines.push(`- ${t(L, 'selectedChoices')}: ${model.choices.join(', ')}`);
+  if (model.concepts.length) lines.push(`- ${t(L, 'namedConcepts')}: ${model.concepts.join(', ')}`);
+  lines.push('');
+  lines.push(`**${t(L, 'gaps')}**`);
+  lines.push('');
+  if (gaps.choices.length) lines.push(`- ${t(L, 'missedOptions')}: ${gaps.choices.join(', ')}`);
+  if (gaps.concepts.length) lines.push(`- ${t(L, 'missedConcepts')}: ${gaps.concepts.join(', ')}`);
+
+  return lines.join('\n');
 }

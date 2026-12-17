@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadScenario, createSession, currentStep, advance, answerChoice, answerText } from '../js/engine.js';
+import { loadScenario, createSession, currentStep, advance, answerChoice, answerText, computeModel, computeGaps, applyReveal, assembleDiagrams, buildExportMarkdown } from '../js/engine.js';
 
 const good = JSON.stringify({ id:'x', title:{en:'T',ru:'Т'}, steps:[] });
 test('loadScenario accepts empty steps', () => assert.equal(loadScenario(good).id, 'x'));
@@ -44,4 +44,40 @@ test('answerText reports missed when term absent', () => {
     { id:'s1', type:'text', question:{en:'Q'}, concepts:[{id:'md', terms:{en:['master data']}}] }]}));
   const r = answerText(createSession(sc), 's1', 'nothing here', 'en');
   assert.deepEqual(r.matched, []); assert.deepEqual(r.missed, ['md']);
+});
+
+test('computeModel and computeGaps aggregate answers', () => {
+  const sc = loadScenario(JSON.stringify({ id:'x', title:{en:'T'}, steps:[
+    { id:'s1', type:'choice', question:{en:'Q'}, options:[{id:'a',label:{en:'A'}},{id:'b',label:{en:'B'}}], expected:['a','b'] },
+    { id:'s2', type:'text', question:{en:'Q'}, concepts:[{id:'md', terms:{en:['master data']}}, {id:'etl', terms:{en:['etl']}}] } ]}));
+  const s = createSession(sc);
+  answerChoice(s, 's1', ['a']);            // misses 'b'
+  answerText(s, 's2', 'etl only', 'en');   // matches 'etl', misses 'md'
+  assert.deepEqual(computeModel(s), { choices:['a'], concepts:['etl'] });
+  assert.deepEqual(computeGaps(s), { choices:['b'], concepts:['md'] });
+});
+test('assembleDiagrams joins header and revealed fragments, skips missing diagrams', () => {
+  const sc = loadScenario(JSON.stringify({ id:'x', title:{en:'T'}, diagrams:{ flow:{header:'flowchart LR'} },
+    steps:[ {id:'s1', type:'concept', title:{en:'A'}, body:{en:'B'}, reveal:{diagram:'flow', fragment:'A --> B'}} ] }));
+  const s = createSession(sc);
+  applyReveal(s, currentStep(s));
+  assert.equal(assembleDiagrams(sc, s).flow, 'flowchart LR\nA --> B');
+});
+test('assembleDiagrams returns header only when no fragments', () => {
+  const sc = loadScenario(JSON.stringify({ id:'x', title:{en:'T'}, diagrams:{ flow:{header:'flowchart LR'} }, steps:[] }));
+  assert.equal(assembleDiagrams(sc, createSession(sc)).flow, 'flowchart LR');
+});
+test('buildExportMarkdown includes diagram, methodology and gaps', () => {
+  const sc = loadScenario(JSON.stringify({ id:'x', title:{en:'T'}, diagrams:{ flow:{header:'flowchart LR'} },
+    steps:[ {id:'s1', type:'concept', title:{en:'Why'}, body:{en:'Because'}, reveal:{diagram:'flow', fragment:'A --> B'}},
+            {id:'s2', type:'text', question:{en:'Q'}, concepts:[{id:'md', terms:{en:['master data']}}], model_answer:{en:'MD is...'}} ]}));
+  const s = createSession(sc);
+  applyReveal(s, currentStep(s));
+  answerText(s, 's2', 'no match', 'en');
+  const md = buildExportMarkdown(sc, s, 'en');
+  assert.ok(md.includes('```mermaid'));
+  assert.ok(md.includes('flowchart LR'));
+  assert.ok(md.includes('Because'));
+  assert.ok(md.includes('MD is...'));
+  assert.ok(md.includes('md'));
 });
