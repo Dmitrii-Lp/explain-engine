@@ -63,3 +63,28 @@ export function advance(session) {
   session.stepIndex += 1;
   return session.stepIndex < session.scenario.steps.length;
 }
+
+export function answerChoice(session, stepId, selectedIds) {
+  session.answers[stepId] = selectedIds;
+  const step = session.scenario.steps.find((s) => s.id === stepId);
+  const expected = (step && step.expected) || [];
+  const missed = expected.filter((id) => !selectedIds.includes(id));
+  return { missed, expected };
+}
+
+export function answerText(session, stepId, text, lang) {
+  const language = lang || 'en';
+  const step = session.scenario.steps.find((s) => s.id === stepId);
+  const concepts = (step && step.concepts) || [];
+  const user = String(text || '').toLowerCase();
+  const matched = [];
+  const missed = [];
+  for (const concept of concepts) {
+    const terms = (concept.terms && concept.terms[language]) || [];
+    const hit = terms.some((term) => user.includes(String(term).toLowerCase()));
+    (hit ? matched : missed).push(concept.id);
+  }
+  const result = { matched, missed };
+  session.answers[stepId] = result;
+  return result;
+}
