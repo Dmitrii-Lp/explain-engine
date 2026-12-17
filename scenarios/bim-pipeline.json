@@ -272,7 +272,7 @@
       },
       "reveal": {
         "diagram": "schema",
-        "fragment": "    MART_PROJECT {\n        int project_key PK\n        int object_key FK\n        decimal planned_cost\n        decimal actual_cost\n        decimal variance\n    }\n    DWH_OBJECT ||--o{ MART_PROJECT : \"формирует витрину\""
+        "fragment": "    MART_PROJECT {\n        int project_key PK\n        int object_key FK\n        decimal planned_cost\n        decimal actual_cost\n    }\n    DWH_OBJECT ||--o{ MART_PROJECT : \"формирует витрину\""
       }
     },
     {
